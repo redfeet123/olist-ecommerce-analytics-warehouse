@@ -1,0 +1,16 @@
+# Core warehouse & transformation
+duckdb>=1.1.0
+dbt-core>=1.8.0
+dbt-duckdb>=1.8.0
+sqlalchemy>=2.0.0
+psycopg2-binary>=2.9.9
+
+# Data analysis & visualization
+pandas>=2.2.0
+plotly>=5.24.0
+jupyter>=1.1.0
+
+# Config & testing
+pydantic-settings>=2.5.0
+pytest>=8.3.0
+

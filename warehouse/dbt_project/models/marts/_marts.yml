@@ -1,0 +1,269 @@
+version: 2
+
+models:
+  - name: dim_customer
+    description: "Customer dimension at customer_unique_id grain (one row per unique customer, using latest order location)."
+    columns:
+      - name: customer_unique_id
+        description: "Primary key: persistent unique customer identifier across all orders."
+        tests:
+          - unique
+          - not_null
+      - name: customer_zip_code_prefix
+        description: "5-digit zip code prefix from the customer's most recent order."
+      - name: customer_city
+        description: "City name from the customer's most recent order."
+      - name: customer_state
+        description: "2-letter Brazilian state code from the customer's most recent order."
+      - name: customer_lat
+        description: "Centroid latitude for the customer's zip code prefix."
+      - name: customer_lng
+        description: "Centroid longitude for the customer's zip code prefix."
+
+  - name: dim_seller
+    description: "Seller dimension at seller_id grain (one row per seller)."
+    columns:
+      - name: seller_id
+        description: "Primary key: unique seller identifier."
+        tests:
+          - unique
+          - not_null
+      - name: seller_zip_code_prefix
+        description: "5-digit zip code prefix of the seller."
+      - name: seller_city
+        description: "Seller city name."
+      - name: seller_state
+        description: "Seller 2-letter Brazilian state code."
+      - name: seller_lat
+        description: "Centroid latitude for the seller's zip code prefix."
+      - name: seller_lng
+        description: "Centroid longitude for the seller's zip code prefix."
+
+  - name: dim_product
+    description: "Product dimension at product_id grain with English category names and physical attributes."
+    columns:
+      - name: product_id
+        description: "Primary key: unique product identifier."
+        tests:
+          - unique
+          - not_null
+      - name: product_category_name_pt
+        description: "Portuguese category name (or 'uncategorized' when null)."
+        tests:
+          - not_null
+      - name: product_category_name_english
+        description: "English category name from translation table, falling back to Portuguese name or 'uncategorized'."
+        tests:
+          - not_null
+      - name: product_name_length
+        description: "Character length of the product name."
+      - name: product_description_length
+        description: "Character length of the product description."
+      - name: product_photos_qty
+        description: "Number of product photos."
+      - name: product_weight_g
+        description: "Product weight in grams."
+      - name: product_length_cm
+        description: "Product length in centimeters."
+      - name: product_height_cm
+        description: "Product height in centimeters."
+      - name: product_width_cm
+        description: "Product width in centimeters."
+
+  - name: dim_date
+    description: "Daily calendar dimension covering the full range of order purchase, delivery, and estimated delivery dates."
+    columns:
+      - name: date_day
+        description: "Primary key: calendar date (DATE)."
+        tests:
+          - unique
+          - not_null
+      - name: year
+        description: "Calendar year (YYYY)."
+        tests:
+          - not_null
+      - name: quarter
+        description: "Calendar quarter (1-4)."
+        tests:
+          - not_null
+      - name: month
+        description: "Calendar month number (1-12)."
+        tests:
+          - not_null
+      - name: month_name
+        description: "Full English month name."
+        tests:
+          - not_null
+      - name: week
+        description: "ISO week number of the year."
+        tests:
+          - not_null
+      - name: weekday_iso
+        description: "ISO day of week (1=Monday .. 7=Sunday)."
+        tests:
+          - not_null
+      - name: weekday
+        description: "Full English weekday name."
+        tests:
+          - not_null
+      - name: is_weekend
+        description: "True when weekday_iso is Saturday (6) or Sunday (7)."
+        tests:
+          - not_null
+
+  - name: fct_orders
+    description: "Order fact table at order_id grain with delivery timestamps, pre-aggregated items/payments, and latest review score."
+    columns:
+      - name: order_id
+        description: "Primary key: unique order identifier."
+        tests:
+          - unique
+          - not_null
+      - name: customer_unique_id
+        description: "Foreign key to dim_customer."
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_unique_id
+      - name: customer_id
+        description: "Original per-order customer identifier from raw.olist_orders_dataset."
+        tests:
+          - not_null
+      - name: order_status
+        description: "Lifecycle status of the order."
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["delivered", "shipped", "canceled", "unavailable", "invoiced", "processing", "created", "approved"]
+      - name: order_purchase_date
+        description: "Foreign key to dim_date (purchase date)."
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: order_purchased_at
+        description: "Timestamp when the order was placed."
+        tests:
+          - not_null
+      - name: order_approved_at
+        description: "Timestamp when the payment was approved."
+      - name: order_delivered_carrier_at
+        description: "Timestamp when the order was handed to the carrier."
+      - name: order_delivered_customer_at
+        description: "Timestamp when the order was delivered to the customer."
+      - name: order_estimated_delivery_at
+        description: "Estimated delivery timestamp."
+        tests:
+          - not_null
+      - name: item_count
+        description: "Total number of line items in the order (0 when order has no items)."
+        tests:
+          - not_null
+      - name: item_total
+        description: "Sum of item prices in BRL (0.00 when order has no items)."
+        tests:
+          - not_null
+      - name: freight_total
+        description: "Sum of item freight values in BRL (0.00 when order has no items)."
+        tests:
+          - not_null
+      - name: payment_total
+        description: "Sum of payment values in BRL across all payment methods (0.00 when order has no payment)."
+        tests:
+          - not_null
+      - name: payment_count
+        description: "Number of payment rows associated with the order."
+        tests:
+          - not_null
+      - name: review_score
+        description: "Latest answered customer review score (1-5), null if order was not reviewed."
+        tests:
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5]
+                quote: false
+
+  - name: fct_order_items
+    description: "Order line-item fact table at (order_id, order_item_id) grain."
+    columns:
+      - name: order_item_key
+        description: "Primary key: composite natural key order_id || '-' || order_item_id."
+        tests:
+          - unique
+          - not_null
+      - name: order_id
+        description: "Foreign key to fct_orders."
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('fct_orders')
+                field: order_id
+      - name: order_item_id
+        description: "Sequential item number within the order (1..N)."
+        tests:
+          - not_null
+      - name: product_id
+        description: "Foreign key to dim_product."
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: product_id
+      - name: seller_id
+        description: "Foreign key to dim_seller."
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_seller')
+                field: seller_id
+      - name: customer_unique_id
+        description: "Foreign key to dim_customer."
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customer')
+                field: customer_unique_id
+      - name: order_purchase_date
+        description: "Foreign key to dim_date (purchase date)."
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_day
+      - name: order_status
+        description: "Lifecycle status of the parent order."
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["delivered", "shipped", "canceled", "unavailable", "invoiced", "processing", "created", "approved"]
+      - name: order_purchased_at
+        description: "Timestamp when the parent order was placed."
+        tests:
+          - not_null
+      - name: shipping_limit_at
+        description: "Seller shipping deadline timestamp."
+        tests:
+          - not_null
+      - name: item_price
+        description: "Item price in BRL (DECIMAL(12,2))."
+        tests:
+          - not_null
+      - name: freight_value
+        description: "Item freight value in BRL (DECIMAL(12,2))."
+        tests:
+          - not_null
+      - name: total_item_value
+        description: "Sum of item_price and freight_value in BRL (DECIMAL(12,2))."
+        tests:
+          - not_null

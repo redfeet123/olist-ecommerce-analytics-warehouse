@@ -1,0 +1,25 @@
+# Raw data (never committed)
+data/raw/
+
+# DuckDB database & WAL files
+*.duckdb
+*.duckdb.wal
+
+# dbt artifacts & logs
+target/
+logs/
+dbt_packages/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Environment & secrets
+.env
+

@@ -1,0 +1,150 @@
+version: 2
+
+models:
+  - name: mart_monthly_kpis
+    description: "Monthly marketplace KPIs (orders, revenue, AOV, items per order, freight share of revenue)."
+    columns:
+      - name: purchase_month
+        description: "Calendar month of order purchase (YYYY-MM-01)."
+        tests:
+          - unique
+          - not_null
+      - name: orders
+        description: "{{ doc('metric_orders') }}"
+        tests:
+          - not_null
+      - name: revenue
+        description: "{{ doc('metric_revenue') }}"
+        tests:
+          - not_null
+      - name: average_order_value
+        description: "{{ doc('metric_aov') }}"
+        tests:
+          - not_null
+      - name: items_per_order
+        description: "{{ doc('metric_items_per_order') }}"
+        tests:
+          - not_null
+      - name: freight_share_of_revenue
+        description: "{{ doc('metric_freight_share_of_revenue') }}"
+        tests:
+          - not_null
+
+  - name: mart_delivery_performance
+    description: "Delivery speed and late-delivery rate by purchase month, customer state, and seller state."
+    columns:
+      - name: delivery_perf_key
+        description: "Composite key: purchase_month || '|' || customer_state || '|' || seller_state."
+        tests:
+          - unique
+          - not_null
+      - name: purchase_month
+        description: "Calendar month of order purchase."
+        tests:
+          - not_null
+      - name: customer_state
+        description: "Customer 2-letter Brazilian state code."
+        tests:
+          - not_null
+      - name: seller_state
+        description: "Seller 2-letter Brazilian state code."
+        tests:
+          - not_null
+      - name: delivered_orders
+        description: "Count of distinct delivered orders with non-null delivery timestamp for this route and month."
+        tests:
+          - not_null
+      - name: avg_delivery_days
+        description: "{{ doc('metric_avg_delivery_days') }}"
+        tests:
+          - not_null
+      - name: late_delivery_rate
+        description: "{{ doc('metric_late_delivery_rate') }}"
+        tests:
+          - not_null
+
+  - name: mart_customer_retention
+    description: "{{ doc('metric_cohort_retention') }}"
+    columns:
+      - name: cohort_month
+        description: "First-purchase calendar month of the customer cohort."
+        tests:
+          - unique
+          - not_null
+      - name: cohort_size
+        description: "Total unique customers in the cohort (month 0)."
+        tests:
+          - not_null
+      - name: month_0_customers
+        description: "Active customers in month 0."
+        tests:
+          - not_null
+      - name: month_1_customers
+        description: "Repeat customers active in month 1."
+        tests:
+          - not_null
+      - name: month_2_customers
+        description: "Repeat customers active in month 2."
+        tests:
+          - not_null
+      - name: month_3_customers
+        description: "Repeat customers active in month 3."
+        tests:
+          - not_null
+      - name: month_6_customers
+        description: "Repeat customers active in month 6."
+        tests:
+          - not_null
+
+  - name: mart_seller_performance
+    description: "Seller-level revenue, order volume, review score, late delivery rate, and marketplace revenue share."
+    columns:
+      - name: seller_id
+        description: "Primary key: unique seller identifier."
+        tests:
+          - unique
+          - not_null
+      - name: seller_state
+        description: "Seller 2-letter Brazilian state code."
+        tests:
+          - not_null
+      - name: revenue
+        description: "{{ doc('metric_revenue') }}"
+        tests:
+          - not_null
+      - name: orders
+        description: "{{ doc('metric_orders') }}"
+        tests:
+          - not_null
+      - name: avg_review_score
+        description: "{{ doc('metric_avg_review_score') }}"
+      - name: late_delivery_rate
+        description: "{{ doc('metric_late_delivery_rate') }}"
+      - name: revenue_share
+        description: "{{ doc('metric_revenue_share') }}"
+        tests:
+          - not_null
+
+  - name: mart_category_performance
+    description: "Product category performance: revenue, orders, average review score, and average item price."
+    columns:
+      - name: product_category_name_english
+        description: "Primary key: English product category name (or Portuguese/uncategorized fallback)."
+        tests:
+          - unique
+          - not_null
+      - name: revenue
+        description: "{{ doc('metric_revenue') }}"
+        tests:
+          - not_null
+      - name: orders
+        description: "{{ doc('metric_orders') }}"
+        tests:
+          - not_null
+      - name: avg_review_score
+        description: "{{ doc('metric_avg_review_score') }}"
+      - name: avg_price
+        description: "{{ doc('metric_avg_price') }}"
+        tests:
+          - not_null
+
