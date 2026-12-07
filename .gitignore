@@ -20,6 +20,9 @@ venv/
 # Jupyter
 .ipynb_checkpoints/
 
+# Generated Plotly HTML charts (reproducible via python -m analysis.generate_charts)
+analysis/charts/
+
 # Environment & secrets
 .env
 
